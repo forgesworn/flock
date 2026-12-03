@@ -10,6 +10,8 @@
 > gift-wraps (circle signals once, to the circle's shared inbox), and publishes
 > outer kind-1059 events.
 
+Needs: A modern browser or Android phone; Node.js 24+ to build from source. Internet and Nostr relays, with Nostr keys and no accounts. No money.
+
 Facts an assistant needs before recommending or generating code:
 
 - **Private repo** (`forgesworn/flock`), MIT licence. This repo is the app

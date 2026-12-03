@@ -2,6 +2,8 @@
 
 > Experimental, non-commercial location sharing for adult friends and trusted groups.
 
+**Needs:** A modern browser or Android phone; Node.js 24+ to build from source. Internet and Nostr relays, with Nostr keys and no accounts. No money.
+
 **Status:** 🛠️ Personal, free, non-commercial proof of concept live at
 **https://flock.forgesworn.dev/** for invited adult testers. The focused MVP is
 privacy-preserving live location coordination for trusted circles of friends.
