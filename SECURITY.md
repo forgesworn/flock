@@ -76,22 +76,32 @@ web app, which is served from a host that can be compelled.
 
 ## Known build-tool audit exception
 
-As of 2026-08-08, `npm audit --omit=dev` reports zero vulnerabilities. The full
-development/build graph reports **seven** findings (five high, two moderate)
-through `@capacitor/assets@3.0.5` and its nested legacy Capacitor CLI/project
-tooling (`sharp`/libvips, `replace`, and `uuid` paths). The critical `tar`
-extraction findings are pinned out via a root `overrides` entry (`tar@7.5.22`,
-added 2026-08-08); npm offers no complete upgrade fix for the remaining
-`@capacitor/assets` branch.
+As of 2026-12-16, `npm audit --omit=dev` reports zero vulnerabilities. The full
+development/build graph reports **four** moderate findings, all from one
+advisory (GHSA-4x64-245j-54h4, `css-what`). They reach the build only through
+`@capacitor/assets@4.0.0`, which pins `node-html-parser@5.4.2` exactly
+(`node-html-parser` -> `css-select@4` -> `css-what@6`). The fixed release,
+`css-what@8.1.0`, is ESM-only and two majors past what `css-select@4` targets,
+so npm offers no compatible upgrade. The `sharp`/libvips, `replace`, `uuid` and
+`tar` findings listed here before cleared with `@capacitor/assets` 4 and
+Capacitor 8.7, and the root `tar` override is gone.
+
+The advisory concerns code that parses untrusted selectors and writes them back
+into a stylesheet. `@capacitor/assets` uses `node-html-parser` only in its PWA
+platform, running two fixed selectors over Apple's published layout page, and
+neither `node-html-parser` nor `css-select` writes selectors back out.
+`native/build-apk.sh` runs the generator with `--android` only, so that code
+does not run in this build.
 
 This tooling is used only during APK asset generation from committed local
-assets; it is not shipped as browser or Android runtime code and the build does
-not feed it untrusted archives or user-controlled paths. That reduces exposure
-but does not erase supply-chain risk in the trusted release process. Keep the
-exception visible in release review, remove or replace `@capacitor/assets` when
-a maintained path is available, and do not expand its inputs to untrusted data.
-Reproducible APK verification limits undetected output drift; it is not a fix
-for a compromised build environment.
+assets (`native/build-apk.sh`); it is not shipped as browser or Android runtime
+code and the build does not feed it untrusted archives, selectors or
+user-controlled paths. That reduces exposure but does not erase supply-chain
+risk in the trusted release process. Keep the exception visible in release
+review, remove or replace `@capacitor/assets` when a maintained path is
+available, and do not expand its inputs to untrusted data. Reproducible APK
+verification limits undetected output drift; it is not a fix for a compromised
+build environment.
 
 ## Scope
 
