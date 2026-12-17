@@ -9,7 +9,10 @@
     "node": ">=24"
   },
   "overrides": {
-    "nostr-tools": "2.23.9"
+    "@forgesworn/covey-kit": { "nostr-tools": "2.23.9" },
+    "@forgesworn/roost-kit": { "nostr-tools": "2.23.9" },
+    "signet-verify": { "nostr-tools": "2.25.2" },
+    "signet-login": { "nostr-tools": "2.25.2" }
   },
   "scripts": {
     "build": "vite build && npm run bundle:check",
