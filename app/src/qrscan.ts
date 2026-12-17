@@ -2,10 +2,10 @@
 // An iPhone camera-app scan opens the BROWSER (iOS gives an installed web app
 // no way to claim a link), and the browser tab keeps a SEPARATE identity from
 // the home-screen app — so the easy join runs the other way round: open flock,
-// scan from inside. Frames are decoded on-device (jsQR); no image, no code,
+// scan from inside. Frames are decoded on-device; no image, no code,
 // nothing leaves the phone. The host decides what a decoded payload means.
 
-import jsQR from 'jsqr'
+import type { Camera } from '@forgesworn/qr/camera'
 
 export interface QrScanHost {
   /** Overlay layer the scanner mounts into (survives app re-renders). */
@@ -22,13 +22,10 @@ export interface QrScanHost {
 interface ScanSession {
   host: QrScanHost
   el: HTMLElement
-  stream: MediaStream | null
-  timer: number
+  camera?: Camera
   closed: boolean
 }
 
-/** How often to try a decode. A QR needs no more than a few frames a second,
- *  and jsQR is the CPU-heavy part — gentler on a phone mid-night-out. */
 const DECODE_MS = 250
 
 let session: ScanSession | null = null
@@ -43,8 +40,7 @@ export function closeQrScan(): void {
   if (!s || s.closed) return
   s.closed = true
   session = null
-  window.clearInterval(s.timer)
-  s.stream?.getTracks().forEach((t) => t.stop())
+  s.camera?.stop()
   s.el.remove()
   s.host.onClosed()
 }
@@ -52,38 +48,26 @@ export function closeQrScan(): void {
 export async function openQrScan(host: QrScanHost): Promise<void> {
   closeQrScan()
   const el = mount(host)
-  const s: ScanSession = { host, el, stream: null, timer: 0, closed: false }
+  const s: ScanSession = { host, el, closed: false }
   session = s
   const status = el.querySelector('#qrscan-status') as HTMLElement | null
   const video = el.querySelector('#qrscan-video') as HTMLVideoElement | null
   if (!status || !video) return
-  try {
-    // Rear camera by preference — scanning a friend's screen, not a selfie.
-    s.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-  } catch {
-    // Denied or absent camera: say so plainly and leave the words path open.
+  const unavailable = () => {
     if (!s.closed) status.textContent = 'Camera unavailable — ask them to read you the six words instead.'
-    return
   }
-  if (s.closed) { s.stream.getTracks().forEach((t) => t.stop()); return }
-  video.srcObject = s.stream
-  await video.play().catch(() => { /* interrupted by an immediate close */ })
-  const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  s.timer = window.setInterval(() => {
-    if (s.closed || !ctx || video.videoWidth === 0) return
-    // Decode a downscaled frame — plenty for a QR, far kinder to the CPU.
-    const scale = Math.min(1, 640 / video.videoWidth)
-    canvas.width = Math.round(video.videoWidth * scale)
-    canvas.height = Math.round(video.videoHeight * scale)
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const hit = jsQR(frame.data, frame.width, frame.height)
-    if (!hit?.data) return
-    const verdict = s.host.onCode(hit.data)
-    if (verdict === true) closeQrScan()
-    else status.textContent = verdict
-  }, DECODE_MS)
+  try {
+    const { start } = await import('@forgesworn/qr/camera')
+    if (s.closed) return
+    s.camera = start(video, (text) => {
+      if (!text) return
+      const verdict = s.host.onCode(text)
+      if (verdict === true) closeQrScan()
+      else status.textContent = verdict
+    }, { interval: DECODE_MS, maxSide: 800, onError: unavailable })
+  } catch {
+    unavailable()
+  }
 }
 
 const escText = (s: string): string =>
