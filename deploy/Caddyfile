@@ -30,7 +30,7 @@ flock.forgesworn.dev {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		# Allows: self; OSM/self tiles (img/connect https); any Nostr relay (wss);
 		# maplibre web workers (blob); inline styles the app sets.
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; base-uri 'self'; form-action 'self'"
 	}
 
 	# CORS for the native (Capacitor) APK: inside the shell the app's origin is
